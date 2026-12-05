@@ -3,38 +3,37 @@ name: 手动获取A股数据
 on:
   workflow_dispatch:
   schedule:
-    - cron: "15 7 * * 1-5"
+    # 北京时间每周一至周五 15:35（UTC 07:35）收盘后自动更新一次
+    - cron: '35 7 * * 1-5'
 
 permissions:
   contents: write
 
 jobs:
-  fetch-a-share:
+  fetch-data:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 25
+
     steps:
-      - name: Checkout repository
+      - name: 检出仓库代码
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: 设置 Python 环境
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: '3.11'
 
-      - name: Fetch full market A-share data
-        env:
-          WORKERS: "8"
-          BARS_LIMIT: "80"
+      - name: 运行抓取脚本生成 market_gh.json
         run: python fetch_market_gh.py
 
-      - name: Commit and push market_gh.json
+      - name: 提交并推送最新 market_gh.json
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
           git add data/market_gh.json
-          if git diff --staged --quiet; then
+          if git diff --cached --quiet; then
             echo "No changes to commit"
           else
-            git commit -m "chore: update full market A-share market_gh.json"
+            git commit -m "chore: update market_gh.json"
             git push
           fi
